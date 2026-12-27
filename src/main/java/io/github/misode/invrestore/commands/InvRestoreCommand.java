@@ -1,17 +1,18 @@
 package io.github.misode.invrestore.commands;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import io.github.misode.invrestore.InvRestore;
 import io.github.misode.invrestore.config.InvRestoreConfig;
 import io.github.misode.invrestore.data.Snapshot;
-import me.lucko.fabric.api.permissions.v0.Permissions;
+import net.fabricmc.fabric.api.permission.v1.PermissionPredicates;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.permissions.PermissionLevel;
@@ -33,25 +34,25 @@ public class InvRestoreCommand {
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext buildContext) {
         LiteralCommandNode<CommandSourceStack> ir = dispatcher.register(literal("invrestore")
-                .requires(ctx -> Permissions.check(ctx, "invrestore", PermissionLevel.GAMEMASTERS))
+                .requires(PermissionPredicates.require(InvRestore.id("command"), PermissionLevel.GAMEMASTERS))
                 .then(literal("list")
-                        .requires(ctx -> Permissions.check(ctx, "invrestore.list", PermissionLevel.GAMEMASTERS))
-                        .then(argument("player", StringArgumentType.word())
-                                .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(InvRestore.getPlayerNames(), builder))
-                                .executes((ctx) -> listPlayerSnapshots(ctx.getSource(), StringArgumentType.getString(ctx, "player")))
-                                .then(argument("type", StringArgumentType.word())
-                                        .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(Snapshot.EventType.REGISTRY.keySet().stream().map(Identifier::getPath), builder))
-                                        .executes((ctx) -> listPlayerSnapshots(ctx.getSource(), StringArgumentType.getString(ctx, "player"), StringArgumentType.getString(ctx, "type")))
+                        .requires(PermissionPredicates.require(InvRestore.id("list"), PermissionLevel.GAMEMASTERS))
+                        .then(argument("player", StringArgument.word())
+                                .suggests(SuggestionProviders.serverOnly((server, ctx, builder) -> SuggestionContext.suggest(InvRestore.getPlayerNames(), builder)))
+                                .executes((ctx) -> listPlayerSnapshots(ctx.getSource(), StringArgument.getString(ctx, "player")))
+                                .then(argument("type", StringArgument.word())
+                                        .suggests(SuggestionProviders.serverOnly((server, ctx, builder) -> SuggestionContext.suggest(Snapshot.EventType.REGISTRY.keySet().stream().map(Identifier::getPath), builder)))
+                                        .executes((ctx) -> listPlayerSnapshots(ctx.getSource(), StringArgument.getString(ctx, "player"), StringArgument.getString(ctx, "type")))
                                 )))
                 .then(literal("timezone")
-                        .then(argument("zone", StringArgumentType.greedyString())
-                                .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(ZoneId.getAvailableZoneIds(), builder))
-                                .executes((ctx) -> changePreferredZone(ctx.getSource(), StringArgumentType.getString(ctx, "zone")))))
+                        .then(argument("zone", StringArgument.greedyString())
+                                .suggests(SuggestionProviders.serverOnly((server, ctx, builder) -> SuggestionContext.suggest(ZoneId.getAvailableZoneIds(), builder)))
+                                .executes((ctx) -> changePreferredZone(ctx.getSource(), StringArgument.getString(ctx, "zone")))))
                 .then(literal("reload")
-                        .requires(ctx -> Permissions.check(ctx, "invrestore.reload", PermissionLevel.ADMINS))
+                        .requires(PermissionPredicates.require(InvRestore.id("reload"), PermissionLevel.ADMINS))
                         .executes((ctx) -> reloadConfig(ctx.getSource()))));
         dispatcher.register(literal("ir")
-                .requires(ctx -> Permissions.check(ctx, "invrestore", PermissionLevel.GAMEMASTERS))
+                .requires(PermissionPredicates.require(InvRestore.id("command"), PermissionLevel.GAMEMASTERS))
                 .redirect(ir));
     }
 

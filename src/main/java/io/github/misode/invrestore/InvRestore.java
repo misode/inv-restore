@@ -29,6 +29,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.PermissionLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
@@ -218,6 +219,11 @@ public class InvRestore implements ModInitializer {
     }
 
     public static void handleCustomClickAction(ServerPlayer player, Identifier id, Optional<Tag> payload) {
+        // Clients can send any click action, so require the same permissions as /invrestore list
+        if (!player.checkPermission(InvRestore.id("command"), PermissionLevel.GAMEMASTERS)
+                || !player.checkPermission(InvRestore.id("list"), PermissionLevel.GAMEMASTERS)) {
+            return;
+        }
         if (id.equals(InvRestore.CHANGE_PAGE_ACTION)) {
             payload
                     .flatMap(Tag::asCompound)
