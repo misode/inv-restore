@@ -20,9 +20,8 @@
     "invrestore.mixins.json"
   ],
   "depends": {
-    "fabric-permissions-api-v0": "*",
     "fabricloader": ">=${loader_version}",
-    "fabric-api": "*",
-    "minecraft": ">=26.3"
+    "fabric-api": ">=0.169.0",
+    "minecraft": ">=26.4"
   }
 }
